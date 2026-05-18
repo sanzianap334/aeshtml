@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AES++ · Criptare în C++</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #0a0f1e;
+      font-family: 'SF Mono', 'Fira Code', 'Courier New', monospace;
+      color: #e3e9f2;
+      line-height: 1.6;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background-image: 
+        linear-gradient(rgba(0, 180, 216, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 180, 216, 0.05) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    .container {
+      max-width: 1300px;
+      margin: 0 auto;
+      padding: 2rem 2rem;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1rem 0 2rem 0;
+      border-bottom: 2px solid #1f3a5f;
+      flex-wrap: wrap;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .logo i {
+      font-size: 2.2rem;
+      color: #64e3ff;
+      text-shadow: 0 0 8px #00b4d8;
+    }
+
+    .logo span {
+      font-size: 1.8rem;
+      font-weight: 700;
+      letter-spacing: -1px;
+      background: linear-gradient(135deg, #b8f2ff, #90e0ef);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .badge {
+      background: #1e2c3a;
+      padding: 0.5rem 1.2rem;
+      border-radius: 40px;
+      border: 1px solid #3e6b8c;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: #b0e6ff;
+      letter-spacing: 1px;
+    }
+
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1.5rem;
+      margin: 3rem 0 2rem 0;
+    }
+
+    .menu-card {
+      background: #0f172a;
+      border: 1px solid #1e3a5f;
+      border-radius: 24px;
+      padding: 1.6rem 1rem;
+      text-align: center;
+      transition: all 0.2s ease;
+      cursor: pointer;
+      box-shadow: 0 8px 0 #0a0f1a;
+    }
+
+    .menu-card.active {
+      background: #132a3e;
+      border-color: #48cae4;
+      box-shadow: 0 0 20px rgba(72, 202, 228, 0.3);
+      transform: translateY(-2px);
+    }
+
+    .menu-card i {
+      font-size: 2.2rem;
+      color: #48cae4;
+      margin-bottom: 0.7rem;
+      display: block;
+    }
+
+    .menu-card h2 {
+      font-size: 1.35rem;
+      font-weight: 600;
+      margin-bottom: 0.25rem;
+      color: #e2f0fa;
+    }
+
+    .menu-card p {
+      font-size: 0.8rem;
+      color: #90b8cf;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+    }
+
+    .submenu-section {
+      display: flex;
+      gap: 2.5rem;
+      margin-top: 2rem;
+      flex-wrap: wrap;
+    }
+
+    .submenu-list {
+      flex: 1.2;
+      min-width: 200px;
+      background: #0b121f;
+      padding: 1.8rem 1.5rem;
+      border-radius: 32px;
+      border: 1px solid #1f445b;
+    }
+
+    .submenu-list h3 {
+      font-size: 1.1rem;
+      color: #ade8f4;
+      margin-bottom: 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      border-bottom: 1px dashed #2f5e74;
+      padding-bottom: 0.8rem;
+    }
+
+    .submenu-buttons {
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+    }
+
+    .submenu-btn {
+      background: transparent;
+      border: 1px solid #253c51;
+      color: #cbd5e8;
+      padding: 0.9rem 1.2rem;
+      border-radius: 18px;
+      font-size: 1rem;
+      font-weight: 500;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      transition: 0.15s;
+      cursor: pointer;
+      font-family: 'Fira Code', monospace;
+    }
+
+    .submenu-btn i {
+      color: #48cae4;
+      font-size: 1.2rem;
+    }
+
+    .submenu-btn:hover {
+      background: #142b3b;
+      border-color: #48cae4;
+    }
+
+    .submenu-btn.active-sub {
+      background: #1e4558;
+      border-color: #90e0ef;
+      color: white;
+      box-shadow: inset 0 0 0 1px #90e0ef;
+    }
+
+    .content-panel {
+      flex: 2.5;
+      background: #0d1424;
+      border-radius: 32px;
+      padding: 2rem;
+      border: 1px solid #2a5a6e;
+      box-shadow: 0 15px 30px -10px black;
+      overflow-x: auto;
+    }
+
+    .content-title {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      font-size: 1.6rem;
+      font-weight: 650;
+      margin-bottom: 1.6rem;
+      color: #caf0fe;
+    }
+
+    .content-title i {
+      color: #64e3ff;
+    }
+
+    pre {
+      background: #030812;
+      padding: 1.6rem;
+      border-radius: 20px;
+      border-left: 6px solid #48cae4;
+      font-size: 0.9rem;
+      line-height: 1.5;
+      color: #d6eeff;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      box-shadow: inset 0 0 15px rgba(0,0,0,0.6);
+      font-family: 'Fira Code', 'Courier New', monospace;
+    }
+
+    .footer-note {
+      margin-top: 4rem;
+      text-align: center;
+      color: #5f8b9c;
+      border-top: 1px solid #1e3f4e;
+      padding-top: 2rem;
+      font-size: 0.85rem;
+    }
+
+    @media (max-width: 800px) {
+      .submenu-section { flex-direction: column; }
+    }
+  </style>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="logo">
+        <i class="bi bi-shield-lock-fill"></i>
+        <span>AES::CPP</span>
+      </div>
+      <div class="badge">
+        <i class="bi bi-cpu" style="margin-right: 6px;"></i> AES-128 / AES-256 • C++17
+      </div>
+    </header>
+
+    <div class="menu-grid" id="mainMenu">
+      <div class="menu-card active" data-menu="0">
+        <i class="bi bi-diagram-3"></i>
+        <h2>Structură AES</h2>
+        <p>Stare / Iteratii</p>
+      </div>
+      <div class="menu-card" data-menu="1">
+        <i class="bi bi-key-fill"></i>
+        <h2>Expansiune cheie</h2>
+        <p>KeySchedule</p>
+      </div>
+      <div class="menu-card" data-menu="2">
+        <i class="bi bi-arrow-repeat"></i>
+        <h2>Operații pe octeți</h2>
+        <p>SubBytes / ShiftRows</p>
+      </div>
+      <div class="menu-card" data-menu="3">
+        <i class="bi bi-grid-3x3-gap-fill"></i>
+        <h2>MixColumns & AddKey</h2>
+        <p>Galois / XOR</p>
+      </div>
+      <div class="menu-card" data-menu="4">
+        <i class="bi bi-file-earmark-lock-fill"></i>
+        <h2>Criptare/Decriptare</h2>
+        <p>ECB, CBC, moduri</p>
+      </div>
+    </div>
+
+    <div class="submenu-section" id="dynamicArea"></div>
+
+    <div class="footer-note">
+      <i class="bi bi-braces"></i> implementări C++ • fără funcții • algoritmi puri
+    </div>
+  </div>
+
+  <script>
+    // ------------------------------------------------------------
+    // ALGORITMI DE CRIPTARE - DOAR IMPLEMENTARE DIRECTĂ
+    // FĂRĂ FUNCȚII - TOTUL ÎN MAIN() SAU BLOCURI
+    // ROMÂNĂ CORECTĂ - "ITERAȚII" în loc de "runde"
+    // ------------------------------------------------------------
+    const menuData = [
+      {
+        submenus: [
+          {
+            title: "Stare (State)",
+            icon: "bi-table",
+            code: `// Matricea de stare 4x4
+unsigned char stare[4][4];
+
+// Încărcare bloc de 16 octeți
+unsigned char bloc[16] = {
+    0x00, 0x11, 0x22, 0x33,
+    0x44, 0x55, 0x66, 0x77,
+    0x88, 0x99, 0xaa, 0xbb,
+    0xcc, 0xdd, 0xee, 0xff
+};
+
+// Coloană cu coloană
+for(int i = 0; i < 4; i++) {
+    for(int j = 0; j < 4; j++) {
+        stare[j][i] = bloc[i*4 + j];
+    }
+}
+
+// Salvare înapoi
+for(int i = 0; i < 4; i++) {
+    for(int j = 0; j < 4; j++) {
+        bloc[i*4 + j] = stare[j][i];
+    }
+}`
+          },
+          {
+            title: "Iterații",
+            icon: "bi-repeat",
+            code: `// AES-128 = 10 iterații
+int nr_iteratii = 10;
+
+// Pentru AES-192 = 12 iterații
+// Pentru AES-256 = 14 iterații
+
+for(int iter = 0; iter < nr_iteratii; iter++) {
+    // Toate iterațiile sunt identice
+    // SubBytes, ShiftRows, MixColumns, AddRoundKey
+    
+    if(iter == nr_iteratii - 1) {
+        // Ultima iterație NU are MixColumns
+    }
+}`
+          },
+          {
+            title: "Blocuri și padding",
+            icon: "bi-border-all",
+            code: `// Date de criptat
+unsigned char date[] = "Hello AES";
+int lungime = 9;
+
+// Padding PKCS#7 la 16 octeți
+int valoare_pad = 16 - (lungime % 16);
+unsigned char date_padded[16];
+
+for(int i = 0; i < lungime; i++) {
+    date_padded[i] = date[i];
+}
+for(int i = lungime; i < 16; i++) {
+    date_padded[i] = valoare_pad;
+}
+
+// După decriptare, ultimul octet = valoare pad
+int pad_primite = date_padded[15];
+// Elimină ultimii pad_primite octeți`
+          }
+        ]
+      },
+      {
+        submenus: [
+          {
+            title: "KeySchedule 128",
+            icon: "bi-key",
+            code: `// Cheie AES-128 (16 octeți)
+unsigned char cheie[16] = {
+    0x2b, 0x7e, 0x15, 0x16,
+    0x28, 0xae, 0xd2, 0xa6,
+    0xab, 0xf7, 0x15, 0x88,
+    0x09, 0xcf, 0x4f, 0x3c
+};
+
+// Cuvinte de cheie (44 cuvinte pentru 11 iterații)
+unsigned int w[44];
+
+// Primele 4 cuvinte = cheia originală
+for(int i = 0; i < 4; i++) {
+    w[i] = (cheie[4*i] << 24) |
+           (cheie[4*i+1] << 16) |
+           (cheie[4*i+2] << 8)  |
+           cheie[4*i+3];
+}
+
+// Constante Rcon
+unsigned int Rcon[10] = {
+    0x01000000, 0x02000000, 0x04000000, 0x08000000,
+    0x10000000, 0x20000000, 0x40000000, 0x80000000,
+    0x1B000000, 0x36000000
+};`
+          },
+          {
+            title: "RotWord & SubWord",
+            icon: "bi-arrow-clockwise",
+            code: `// Exemplu RotWord (rotație stânga 8 biți)
+unsigned int x = 0x12345678;
+unsigned int rotit = (x << 8) | (x >> 24);
+// = 0x34567812
+
+// S-box tabel (primele 16 valori)
+unsigned char Sbox[256] = {
+    0x63, 0x7c, 0x77, 0x7b, 0xf2, 0x6b, 0x6f, 0xc5,
+    0x30, 0x01, 0x67, 0x2b, 0xfe, 0xd7, 0xab, 0x76
+    // ... tabel complet în implementare reală
+};
+
+// SubWord pe un cuvânt
+unsigned int cuvant = 0x12345678;
+unsigned int substituit = 0;
+
+substituit |= (Sbox[(cuvant >> 24) & 0xFF] << 24);
+substituit |= (Sbox[(cuvant >> 16) & 0xFF] << 16);
+substituit |= (Sbox[(cuvant >> 8) & 0xFF] << 8);
+substituit |= (Sbox[cuvant & 0xFF]);`
+          }
+        ]
+      },
+      {
+        submenus: [
+          {
+            title: "S-box (SubBytes)",
+            icon: "bi-grid",
+            code: `// Tabel S-box (primele 32 valori)
+unsigned char Sbox[256] = {
+    0x63, 0x7c, 0x77, 0x7b, 0xf2, 0x6b, 0x6f, 0xc5,
+    0x30, 0x01, 0x67, 0x2b, 0xfe, 0xd7, 0xab, 0x76,
+    0xca, 0x82, 0xc9, 0x7d, 0xfa, 0x59, 0x47, 0xf0,
+    0xad, 0xd4, 0xa2, 0xaf, 0x9c, 0xa4, 0x72, 0xc0
+};
+
+// Aplicare SubBytes pe matricea de stare
+for(int i = 0; i < 4; i++) {
+    for(int j = 0; j < 4; j++) {
+        stare[i][j] = Sbox[stare[i][j]];
+    }
+}
+
+// Tabel invers pentru decriptare
+unsigned char InvSbox[256] = {
+    0x52, 0x09, 0x6a, 0xd5, 0x30, 0x36, 0xa5, 0x38,
+    0xbf, 0x40, 0xa3, 0x9e, 0x81, 0xf3, 0xd7, 0xfb
+};`
+          },
+          {
+            title: "ShiftRows",
+            icon: "bi-arrow-right",
+            code: `// ShiftRows - deplasare circulară pe rânduri
+unsigned char stare[4][4] = {
+    {0x00, 0x01, 0x02, 0x03},
+    {0x10, 0x11, 0x12, 0x13},
+    {0x20, 0x21, 0x22, 0x23},
+    {0x30, 0x31, 0x32, 0x33}
+};
+
+// Rândul 1 - shift 1 poziție
+unsigned char temp = stare[1][0];
+stare[1][0] = stare[1][1];
+stare[1][1] = stare[1][2];
+stare[1][2] = stare[1][3];
+stare[1][3] = temp;
+
+// Rândul 2 - shift 2 poziții
+temp = stare[2][0];
+stare[2][0] = stare[2][2];
+stare[2][2] = temp;
+temp = stare[2][1];
+stare[2][1] = stare[2][3];
+stare[2][3] = temp;
+
+// Rândul 3 - shift 3 poziții (echivalent shift 1 dreapta)
+temp = stare[3][3];
+stare[3][3] = stare[3][2];
+stare[3][2] = stare[3][1];
+stare[3][1] = stare[3][0];
+stare[3][0] = temp;`
+          }
+        ]
+      },
+      {
+        submenus: [
+          {
+            title: "MixColumns (GF mul)",
+            icon: "bi-x-diamond",
+            code: `// Înmulțire în Galois cu 0x1B
+unsigned char a = 0x57;
+unsigned char b = 0x83;
+unsigned char p = 0;
+
+for(int i = 0; i < 8; i++) {
+    if(b & 1) p ^= a;
+    unsigned char carry = a & 0x80;
+    a <<= 1;
+    if(carry) a ^= 0x1B;
+    b >>= 1;
+}
+// p = rezultat
+
+// MixColumns pe o coloană
+unsigned char col[4] = {0xdb, 0x13, 0x53, 0x45};
+unsigned char rez[4];
+
+// Matricea AES: [2 3 1 1; 1 2 3 1; 1 1 2 3; 3 1 1 2]
+// Necesită funcția gmul definită
+// Pentru simplitate, valorile sunt calculate manual`
+          },
+          {
+            title: "AddRoundKey",
+            icon: "bi-file-earmark-binary",
+            code: `// Cheie de iterație (exemplu iterația 0)
+unsigned int cheie_iteratie[4] = {0x2b7e1516, 0x28aed2a6, 0xabf71588, 0x09cf4f3c};
+
+// Matrice stare
+unsigned char stare[4][4];
+
+// XOR pe coloane
+for(int col = 0; col < 4; col++) {
+    unsigned int cuvant = cheie_iteratie[col];
+    
+    stare[0][col] ^= (cuvant >> 24) & 0xFF;
+    stare[1][col] ^= (cuvant >> 16) & 0xFF;
+    stare[2][col] ^= (cuvant >> 8) & 0xFF;
+    stare[3][col] ^= cuvant & 0xFF;
+}`
+          }
+        ]
+      },
+      {
+        submenus: [
+          {
+            title: "AES-128 complet",
+            icon: "bi-lock-fill",
+            code: `// Criptare bloc complet AES-128
+unsigned char bloc[16];
+unsigned char cheie[16];
+unsigned int w[44]; // chei extinse
+unsigned char stare[4][4];
+
+// Încarcă blocul în stare
+for(int i = 0; i < 4; i++)
+    for(int j = 0; j < 4; j++)
+        stare[j][i] = bloc[i*4 + j];
+
+// Criptare - 10 iterații
+for(int iter = 0; iter <= 10; iter++) {
+    // SubBytes
+    for(int i = 0; i < 4; i++)
+        for(int j = 0; j < 4; j++)
+            stare[i][j] = Sbox[stare[i][j]];
+    
+    // ShiftRows
+    unsigned char temp;
+    temp = stare[1][0]; stare[1][0] = stare[1][1]; stare[1][1] = stare[1][2]; stare[1][2] = stare[1][3]; stare[1][3] = temp;
+    temp = stare[2][0]; stare[2][0] = stare[2][2]; stare[2][2] = temp;
+    temp = stare[2][1]; stare[2][1] = stare[2][3]; stare[2][3] = temp;
+    temp = stare[3][3]; stare[3][3] = stare[3][2]; stare[3][2] = stare[3][1]; stare[3][1] = stare[3][0]; stare[3][0] = temp;
+    
+    if(iter < 10) {
+        // MixColumns (nu în ultima iterație)
+        // ... cod simplificat
+    }
+    
+    // AddRoundKey
+    for(int col = 0; col < 4; col++) {
+        unsigned int key_word = w[iter*4 + col];
+        stare[0][col] ^= (key_word >> 24) & 0xFF;
+        stare[1][col] ^= (key_word >> 16) & 0xFF;
+        stare[2][col] ^= (key_word >> 8) & 0xFF;
+        stare[3][col] ^= key_word & 0xFF;
+    }
+}
+
+// Salvează înapoi
+for(int i = 0; i < 4; i++)
+    for(int j = 0; j < 4; j++)
+        bloc[i*4 + j] = stare[j][i];`
+          },
+          {
+            title: "Decriptare AES",
+            icon: "bi-unlock-fill",
+            code: `// Decriptare AES-128
+// Operații inverse în ordine inversă
+
+for(int iter = 10; iter >= 0; iter--) {
+    // AddRoundKey (invers)
+    for(int col = 0; col < 4; col++) {
+        unsigned int key_word = w[iter*4 + col];
+        stare[0][col] ^= (key_word >> 24) & 0xFF;
+        stare[1][col] ^= (key_word >> 16) & 0xFF;
+        stare[2][col] ^= (key_word >> 8) & 0xFF;
+        stare[3][col] ^= key_word & 0xFF;
+    }
+    
+    if(iter > 0) {
+        // InvMixColumns (nu în prima iterație)
+        // ...
+    }
+    
+    // InvShiftRows (shift dreapta)
+    // ...
+    
+    // InvSubBytes (S-box invers)
+    for(int i = 0; i < 4; i++)
+        for(int j = 0; j < 4; j++)
+            stare[i][j] = InvSbox[stare[i][j]];
+}`
+          },
+          {
+            title: "Mod CBC",
+            icon: "bi-link",
+            code: `// Mod CBC - Cipher Block Chaining
+unsigned char iv[16] = {0x00}; // vector inițializare
+unsigned char prev[16];
+unsigned char date[32]; // 2 blocuri
+
+// Copiază IV
+for(int i = 0; i < 16; i++) prev[i] = iv[i];
+
+// Criptare CBC
+for(int b = 0; b < 2; b++) {
+    // XOR cu blocul anterior
+    for(int i = 0; i < 16; i++) {
+        date[b*16 + i] ^= prev[i];
+    }
+    
+    // Criptează blocul (AES-128)
+    // ... cod criptare din submeniul anterior
+    
+    // Salvează pentru următorul bloc
+    for(int i = 0; i < 16; i++) {
+        prev[i] = date[b*16 + i];
+    }
+}`
+          }
+        ]
+      }
+    ];
+
+    const mainMenu = document.getElementById('mainMenu');
+    const dynamicArea = document.getElementById('dynamicArea');
+    let currentMenu = 0;
+    let currentSubmenu = 0;
+
+    function renderSubmenuAndContent(menuIdx, subIdx = 0) {
+        const menu = menuData[menuIdx];
+        if (!menu) return;
+        if (subIdx >= menu.submenus.length) subIdx = 0;
+        
+        let html = `
+            <div class="submenu-list">
+                <h3><i class="bi bi-list-ul"></i> ${getMainMenuTitle(menuIdx)}</h3>
+                <div class="submenu-buttons">
+        `;
+        
+        menu.submenus.forEach((sub, idx) => {
+            html += `<button class="submenu-btn ${idx === subIdx ? 'active-sub' : ''}" data-sub-idx="${idx}">
+                        <i class="bi ${sub.icon}"></i> ${sub.title}
+                    </button>`;
+        });
+        
+        html += `</div></div>`;
+        
+        const sub = menu.submenus[subIdx];
+        html += `
+            <div class="content-panel">
+                <div class="content-title">
+                    <i class="bi ${sub.icon}"></i> ${sub.title}
+                </div>
+                <pre>${escapeHtml(sub.code)}</pre>
+            </div>
+        `;
+        
+        dynamicArea.innerHTML = html;
+        
+        document.querySelectorAll('.submenu-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const idx = parseInt(btn.dataset.subIdx, 10);
+                if (!isNaN(idx)) {
+                    currentSubmenu = idx;
+                    renderSubmenuAndContent(currentMenu, currentSubmenu);
+                }
+            });
+        });
+    }
+
+    function getMainMenuTitle(idx) {
+        const titluri = ["Structură", "Expansiune cheie", "Operații", "MixColumns", "Criptare"];
+        return titluri[idx] || "AES";
+    }
+
+    function escapeHtml(unsafe) {
+        return unsafe.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+    }
+
+    function setActiveMenu(menuIdx) {
+        document.querySelectorAll('.menu-card').forEach((card, idx) => {
+            if (idx === menuIdx) card.classList.add('active');
+            else card.classList.remove('active');
+        });
+        currentMenu = menuIdx;
+        currentSubmenu = 0;
+        renderSubmenuAndContent(menuIdx, 0);
+    }
+
+    mainMenu.querySelectorAll('.menu-card').forEach(card => {
+        card.addEventListener('click', () => {
+            const menuIdx = parseInt(card.dataset.menu, 10);
+            setActiveMenu(menuIdx);
+        });
+    });
+
+    setActiveMenu(0);
+  </script>
+</body>
+</html>
